@@ -1,8 +1,8 @@
 ---
 name: pedoman-ta-pnb
-description: Pedoman resmi Tugas Akhir (skripsi) Prodi D3 Administrasi Bisnis, Jurusan Administrasi Bisnis, Politeknik Negeri Bali (Pedoman TA 2026). Muat skill ini setiap kali membantu menulis, menyusun, memeriksa, memformat, mereview, atau menjawab pertanyaan tentang skripsi/Tugas Akhir — sistematika kuantitatif/kualitatif/rancangan desain produk, Bab I–V, abstrak, tabel & gambar, kutipan & daftar pustaka APA, prosedur SINTARA, formulir Form 1–10, bimbingan, sidang/ujian, dan penilaian.
+description: Pedoman resmi Tugas Akhir (skripsi) Prodi D3 Administrasi Bisnis, Jurusan Administrasi Bisnis, Politeknik Negeri Bali (Pedoman TA 2026). Muat skill ini setiap kali membantu menulis, menyusun, memeriksa, memformat, mereview, atau menjawab pertanyaan tentang skripsi/Tugas Akhir — sistematika kuantitatif/kualitatif/rancangan desain produk, Bab I–V, abstrak, tabel & gambar, kutipan & daftar pustaka APA, prosedur SINTARA, formulir Form 1–10, bimbingan, sidang/ujian, dan penilaian. Sebelum mengerjakan tugas, WAJIB tanyakan tone pilihan pengguna (academic/format/human/santai/ringkas) lalu parafrase hasil agar terdengar sangat manusiawi.
 metadata:
-  version: "1.0.0"
+  version: "1.1.0"
   source: "Buku Pedoman Penulisan Tugas Akhir Program Studi Administrasi Bisnis Tahun Akademik 2025/2026, Politeknik Negeri Bali"
 ---
 
@@ -27,13 +27,31 @@ Skill ini membungkus *Buku Pedoman Penulisan Tugas Akhir Program Studi Administr
 | Template markdown siap isi (Form 3, 8, 9, 10; abstrak; kerangka 3 pendekatan) | `templates/` |
 | Generator kerangka naskah `.docx` berformat pedoman | `scripts/buat_naskah_docx.py` |
 
-## Alur kerja
+## LANGKAH 0 — WAJIB: pilih tone DULU sebelum mulai mengerjakan tugas
+
+**Jangan mulai mengerjakan tugas apa pun (menulis, mereview, memformat, menyitasi, membuat dokumen, menjawab pertanyaan) sebelum tone ditentukan.** Ini berlaku untuk semua tugas yang memakai skill ini.
+
+1. **Cek apakah tone sudah disebut.** Jika pengguna sudah menyebut tone di pesan saat ini (mis. "tone: academic", "pakai gaya human", "format aja") atau sudah menetapkan tone tetap untuk sesi ("pakai academic untuk seterusnya"), langsung pakai tone itu — tidak perlu bertanya lagi.
+2. **Jika belum → berhenti dan tanyakan dulu** (jangan menyelipkan draf/jawaban tugas). Bila tool `question` tersedia, gunakan `question` dengan pertanyaan "Mau pakai tone apa untuk hasil ini?" dan opsi:
+   - `academic` — Naskah akademik formal, baku, objektif, bersitasi (disarankan untuk isi skripsi/Tugas Akhir).
+   - `human` — Diparafrase ulang agar sangat natural seperti tulisan manusia; tetap rapi.
+   - `format` — Ringkas & teknis: tabel/checklist aturan format, tanpa prosa bertele-tele.
+   - `santai` — Bahasa obrolan yang ramah dan mudah dipahami.
+   - `ringkas` — Poin inti saja, padat, langsung ke sasaran.
+   Jika `question` tidak tersedia, tanyakan singkat dalam teks dengan opsi yang sama, lalu tunggu jawaban.
+3. **Tugas baru berikutnya:** bila pengguna belum menyebut tone untuk tugas baru itu, tanyakan lagi (boleh tambahkan opsi "Sama seperti sebelumnya: `<tone terakhir>`"). Jangan bertanya ulang di tengah tugas yang sedang berjalan.
+4. **Jawaban "terserah/apa saja/skip/jangan tanya tone":** pilih default → `academic` untuk naskah/isi, `format` untuk audit/teknis, `santai` untuk tanya konsep, `ringkas` untuk ringkasan cepat; sebutkan tone yang dipakai.
+5. **Muat panduan tone:** skill **`pilih-tone`** (`../pilih-tone/SKILL.md`, `../pilih-tone/references/tone-presets.md`, `../pilih-tone/references/parafrase-manusiawi.md`). Jika file saudara itu tidak tersedia (skill dipasang terpisah), gunakan ringkasan tone di bagian "Tone dan parafrase manusiawi" di bawah.
+6. Setelah tone dipilih, **terapkan tone itu** untuk seluruh tugas tersebut dan lakukan **putaran akhir parafrase manusiawi** sebelum menampilkan hasil.
+
+## Alur kerja (setelah tone dipilih)
 
 1. **Klasifikasikan permintaan:** (a) menulis/menyusun konten; (b) mereview/mengaudit naskah; (c) memformat/mengubah dokumen; (d) sitasi & daftar pustaka; (e) prosedur administrasi SINTARA/formulir; (f) persiapan ujian/penilaian; (g) tanya konsep pedoman.
 2. **Tentukan pendekatan penelitian** untuk semua tugas naskah: **kuantitatif**, **kualitatif**, atau **rancangan/desain produk**. Sistematika Bab II–IV berbeda. Jika pengguna belum menyebut, inferensi dari judul/abstrak/isi; bila tetap ambigu, tanyakan atau nyatakan asumsi. Jangan mencampur kerangka.
 3. **Muat referensi yang relevan** (tabel di atas) sebelum menjawab detail — jangan andalkan ingatan; nomor halaman & contoh harus akurat.
-4. **Kerjakan** sesuai aturan di bawah.
-5. **Verifikasi & nilai kepatuhan:** akhiri dengan ceklist singkat bagian yang sudah/belum sesuai, atau daftar "perlu dilengkapi pengguna".
+4. **Kerjakan** sesuai aturan di bawah dan tone yang dipilih.
+5. **Parafrase manusiawi:** tulis ulang kalimat kaku/berpola AI menjadi bahasa manusia yang natural (tanpa mengubah data, sitasi, angka, istilah resmi, atau kutipan langsung).
+6. **Verifikasi & nilai kepatuhan:** akhiri dengan ceklist singkat bagian yang sudah/belum sesuai, atau daftar "perlu dilengkapi pengguna" — sesuaikan bentuknya dengan tone (mis. tone `format` → tabel/checklist).
 
 ## Aturan inti sekilas
 
@@ -64,9 +82,30 @@ Skill ini membungkus *Buku Pedoman Penulisan Tugas Akhir Program Studi Administr
 
 **Formulir:** Form 1 sampul (logo hitam putih), Form 2 halaman judul (logo berwarna + kalimat gelar DIII), Form 3 pernyataan keaslian (bermaterai Rp10.000, sebelum pengesahan), Form 4 & 5 digenerate SINTARA, Form 6 rubrik penilaian penguji, Form 7 judul tabel/gambar, Form 8 surat permohonan pengambilan data (ke Ketua Jurusan), Form 9 rekomendasi perpanjangan SK, Form 10 permohonan perpanjangan SK (ke Direktur). Template lengkap di referensi 05 & `templates/`.
 
+## Tone dan parafrase manusiawi (ringkasan — detail di skill `pilih-tone`)
+
+Tone ditanyakan **lebih dulu** (Langkah 0) lalu diterapkan konsisten. Pilihan:
+
+| Tone | Untuk | Gaya hasil |
+|---|---|---|
+| `academic` | Isi naskah TA/skripsi, abstrak, pembahasan, jawaban akademik | Baku, objektif, paragraf padu, bersitasi, tanpa klise AI |
+| `format` | Audit format, daftar aturan, perbaikan teknis | Ringkas & teknis: tabel/checklist; aturan (hal.) → kondisi → perbaikan |
+| `human` | Minta hasil sangat natural/manusiawi/parafrase | Parafrase kuat: struktur kalimat baru, ritme bervariasi, klise AI hilang; makna & data tetap |
+| `santai` | Diskusi, tanya konsep, bimbingan santai | Ramah, kalimat pendek, mudah dipahami; bukan untuk isi naskah resmi |
+| `ringkas` | Intisari cepat, daftar langkah | Poin inti padat, langsung ke sasaran |
+
+Panduan lengkap: `../pilih-tone/SKILL.md`, `../pilih-tone/references/tone-presets.md`, `../pilih-tone/references/parafrase-manusiawi.md` (bila skill dipasang terpisah dan path saudara tidak ada, gunakan ringkasan ini).
+
+**Putaran akhir parafrase manusiawi (wajib untuk semua tone, sebelum hasil ditampilkan):**
+- Tulis ulang kalimat kaku/berpola AI dengan struktur baru — bukan sekadar ganti sinonim; campur kalimat pendek & sedang; pakai transisi wajar dan kata konkret.
+- Buang klise AI: "Dalam era yang semakin berkembang pesat", "Penting untuk dicatat bahwa", "Tidak dapat dipungkiri bahwa", "memberikan dampak yang signifikan", "berperan penting dalam", "sangat krusial", "menjadi kunci utama", "Selain itu" berulang tiap paragraf, "Dengan demikian dapat disimpulkan bahwa", "Mari kita ...", "Sebagai AI ...".
+- Hindari pola robotik: daftar tri-tunggal simetris, pembuka paragraf seragam, bullet berlebihan di naskah naratif.
+- **Tidak boleh berubah:** fakta, angka, hasil uji, nama, sitasi, nomor halaman, istilah teknis/resmi, makna klaim, dan **kutipan langsung** (verbatim). Jangan menambah klaim atau referensi baru.
+- Untuk tone `human`, lakukan parafrase kuat (tulis ulang hampir tiap kalimat). Untuk `academic`, putaran akhir sedang (tetap baku, mengalir, natural). Untuk `format`/`ringkas`/`santai`, poles ringan agar tidak terdengar robotik.
+
 ## Aturan kerja saat menulis, mereview, dan membuat dokumen
 
-- **Bahasa naskah:** Indonesia akademik baku, kalimat efektif, konsisten, hindari bahasa percakapan; istilah asing/daerah *italic*. Isi naskah berupa paragraf naratif padu (bukan daftar bullet).
+- **Bahasa naskah (tone `academic`):** Indonesia akademik baku, kalimat efektif, konsisten, hindari bahasa percakapan; istilah asing/daerah *italic*. Isi naskah berupa paragraf naratif padu (bukan daftar bullet). Untuk tone lain, ikuti aturan tone yang dipilih (`pilih-tone`).
 - **Jangan mengarang:** data, angka, hasil, nama penulis, judul referensi, DOI/URL, atau kutipan. Bila pengguna belum memberi bahan, gunakan penanda jelas seperti `[data: ...]`, `[sitasi: cari sumber valid]`, atau tulis draf dengan asumsi eksplisit. Ingatkan pengguna memverifikasi setiap referensi.
 - **Jangan mengubah nomor/judul sub-bab resmi**; jika konten tidak cocok dengan kerangka, tempatkan di sub-bab terdekat yang benar atau tanyakan.
 - **Saat menulis per bab:** cek `02` untuk syarat isi sub-bab tersebut; penuhi semua elemen wajib; jaga kohesi antarparagraf; ingat konteks panjang minimal Bab I–V (≥50 hal. total).
@@ -80,8 +119,14 @@ Skill ini membungkus *Buku Pedoman Penulisan Tugas Akhir Program Studi Administr
 - **Bedakan "menurut pedoman" vs "saran praktis/turunan"**: beri label bila memberi tips di luar teks pedoman.
 - **Membuat dokumen `.docx`:** gunakan `scripts/buat_naskah_docx.py` untuk kerangka naskah baru, atau terapkan aturan format `03` saat membuat/mengubah file. Jangan mengklaim hasil Word sudah 100% sesuai tanpa pemeriksaan; sampaikan apa yang sudah diatur otomatis dan apa yang perlu dicek manual (logo, QR/tanda tangan SINTARA, materai, posisi judul segitiga, update field Daftar Isi).
 - **Sebutkan sumber aturan:** sertakan rujukan halaman cetak pedoman, mis. "(Pedoman TA 2026, hal. 30)", saat menjawab pertanyaan aturan atau menulis laporan audit.
+- **Parafrase manusiawi wajib:** sebelum menampilkan jawaban/naskah, jalankan putaran akhir parafrase manusiawi sesuai bagian "Tone dan parafrase manusiawi" — jangan pernah menampilkan draf pertama yang masih kaku/berpola AI. Jangan memparafrase kutipan langsung.
 
 ## Aset pendukung
+
+### Skill saudara: `pilih-tone` (`../pilih-tone/`)
+- `../pilih-tone/SKILL.md` — protokol wajib bertanya tone sebelum mulai + ringkasan aturan.
+- `../pilih-tone/references/tone-presets.md` — panduan lengkap tiap tone (academic, format, human, santai, ringkas, custom).
+- `../pilih-tone/references/parafrase-manusiawi.md` — teknik, daftar klise AI, contoh sebelum→sesudah, ceklist final parafrase manusiawi.
 
 ### `templates/` (markdown siap isi)
 - `templates/form-3-pernyataan-keaslian.md`
