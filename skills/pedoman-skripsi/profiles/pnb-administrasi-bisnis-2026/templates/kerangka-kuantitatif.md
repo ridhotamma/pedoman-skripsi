@@ -1,7 +1,7 @@
 # Kerangka Naskah Tugas Akhir — Pendekatan KUANTITATIF
 
 > Sistematika resmi: Pedoman TA 2026, tabel butir 4.1.2 (hal. 18–19). Penjelasan isi: hal. 21–28 (lihat `references/02-sistematika-dan-isi.md`).
-> Jangan mengubah/menghapus sub-bab resmi tanpa persetujuan pembimbing. Untuk versi `.docx` berformat otomatis, jalankan `scripts/buat_naskah_docx.py --pendekatan kuantitatif`.
+> Jangan mengubah/menghapus sub-bab resmi tanpa persetujuan pembimbing. Untuk versi `.docx` berformat otomatis, jalankan `../../scripts/buat_naskah_docx.py --profil pnb-administrasi-bisnis-2026 --pendekatan kuantitatif`.
 
 ## BAGIAN AWAL
 1. Halaman Sampul/Kulit Luar (Form 1)

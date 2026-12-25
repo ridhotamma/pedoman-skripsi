@@ -1,7 +1,7 @@
-# Kerangka Naskah Tugas Akhir — Pendekatan RANCANGAN/DESAIN PRODUK
+# Kerangka Naskah Tugas Akhir — Pendekatan KUALITATIF
 
 > Sistematika resmi: Pedoman TA 2026, tabel butir 4.1.2 (hal. 18–19). Penjelasan isi: hal. 21–28 (lihat `references/02-sistematika-dan-isi.md`).
-> Jangan mengubah/menghapus sub-bab resmi tanpa persetujuan pembimbing. Untuk versi `.docx` berformat otomatis, jalankan `scripts/buat_naskah_docx.py --pendekatan produk`.
+> Jangan mengubah/menghapus sub-bab resmi tanpa persetujuan pembimbing. Untuk versi `.docx` berformat otomatis, jalankan `../../scripts/buat_naskah_docx.py --profil pnb-administrasi-bisnis-2026 --pendekatan kualitatif`.
 
 ## BAGIAN AWAL
 1. Halaman Sampul/Kulit Luar (Form 1)
@@ -29,16 +29,16 @@
 - *(Tidak ada sub-bab Hipotesis Penelitian.)*
 
 ### BAB III METODE PENELITIAN
-- 3.1 Lokasi Penelitian — tempat yang mendukung proses desain dan pengujian produk.
-- 3.2 Objek Penelitian — produk, sistem, atau layanan yang dikembangkan dan diuji untuk kebutuhan pengguna.
-- 3.3 Langkah-Langkah dan Bahan/Alat Rancangan atau Desain Produk — identifikasi kebutuhan → perencanaan → desain awal → uji coba → penyempurnaan; bahan & alat (hardware, software, bahan baku).
-- 3.4 Jenis dan Sumber Data — primer: hasil uji coba prototipe & umpan balik pengguna; sekunder: studi literatur/referensi desain.
-- 3.5 Metode Pengumpulan Data — pengujian prototipe, observasi penggunaan produk, wawancara, diskusi kelompok.
-- 3.6 Metode Analisis Data — deskriptif analitis: analisis kebutuhan pengguna; olah data uji coba; identifikasi masukan/umpan balik/kendala; rekomendasi penyempurnaan.
+- 3.1 Lokasi Penelitian — akses terhadap informan/fenomena.
+- 3.2 Objek Penelitian — fenomena/pengalaman yang dikaji mendalam.
+- 3.3 Teknik Penentuan Informan — istilah **informan** (bukan sampel); teknik (purposive/snowball), alasan, jumlah, kriteria; catatan bila memakai sampel.
+- 3.4 Jenis dan Sumber Data — primer: wawancara mendalam/observasi; sekunder: dokumen/referensi tertulis.
+- 3.5 Metode Pengumpulan Data — wawancara mendalam, observasi, studi kasus.
+- 3.6 Metode Analisis Data — reduksi data, penyajian data, penarikan kesimpulan & verifikasi; analisis tematik/naratif.
 
 ### BAB IV HASIL DAN PEMBAHASAN PENELITIAN
-- 4.1 Gambaran Umum Lokasi Projek — lokasi projek, alasan, kondisi relevan.
-- 4.2 Hasil Rancangan/Produk — deskripsi produk, visualisasi desain, spesifikasi, hasil uji coba/validasi; **tanpa opini**.
+- 4.1 Gambaran Umum Lokasi Penelitian — lokasi, alasan, kondisi relevan.
+- 4.2 Hasil Penelitian — kutipan informan, tema/kategori, pola; **tanpa opini**.
 - 4.3 Pembahasan — makna & implikasi, kaitkan teori, jawab rumusan masalah, bandingkan penelitian terdahulu.
 
 ### BAB V PENUTUP

@@ -24,7 +24,7 @@ Tangga ringkas:
 - Sudut pandang **objektif**: gunakan "penelitian ini", "penulis", "hasil analisis", bukan "saya/aku/kamu" (kecuali kutipan).
 - **Paragraf naratif padu** — jangan bullet/numbering di isi naskah (kecuali tabel, daftar resmi, atau format pedoman meminta).
 - **Istilah asing/daerah dicetak miring** (*italic*); istilah teknis dipakai konsisten (satu istilah untuk satu konsep).
-- Klaim harus didukung **data/sitasi**; kutipan & daftar pustaka mengikuti pedoman (lihat skill `pedoman-ta-pnb`).
+- Klaim harus didukung **data/sitasi**; kutipan & daftar pustaka mengikuti pedoman kampus (lihat skill `pedoman-skripsi`).
 - Alur kalimat: klaim → bukti/sitasi → analisis → transisi ke gagasan berikutnya. Hindari lompatan logika.
 - Tidak memakai kata berlebihan/emotif ("sangat luar biasa", "sangat penting sekali"); gunakan istilah terukur ("meningkat", "berpengaruh signifikan" hanya bila didukung uji statistik).
 - Tidak ada klise AI (lihat `parafrase-manusiawi.md`).
@@ -109,7 +109,7 @@ Tangga ringkas:
 
 ## 4. `santai` — Konsultatif, Ramah, Mudah Dipahami
 
-**Untuk:** menjelaskan konsep ke pengguna yang sedang bingung, tanya-jawab prosedur SINTARA, brainstorming topik, diskusi santai. **Bukan** untuk isi naskah resmi kecuali diminta.
+**Untuk:** menjelaskan konsep ke pengguna yang sedang bingung, tanya-jawab prosedur administrasi kampus, brainstorming topik, diskusi santai. **Bukan** untuk isi naskah resmi kecuali diminta.
 
 **Ciri:**
 - Sapa pembaca dengan ramah; pakai "kamu" atau "Anda" secara konsisten (sesuai pilihan pengguna; default "Anda").
@@ -159,6 +159,6 @@ Jika pengguna menyebut gaya sendiri (mis. "seperti dosen pembimbing", "bahasa ju
 | Audit format, cek kepatuhan, daftar aturan | `format` |
 | Menjelaskan konsep, brainstorming, tanya prosedur | `santai` |
 | Ringkasan cepat / daftar langkah inti | `ringkas` |
-| Membuat surat/formulir resmi | `academic` (template baku; ikuti Form pedoman) |
+| Membuat surat/formulir resmi | `academic` (template baku; ikuti format/formulir pedoman kampus) |
 
-> Catatan: untuk naskah Tugas Akhir/skripsi, aturan isi & format tetap mengacu pada skill `pedoman-ta-pnb` — tone hanya mengubah **cara menyajikan**, bukan mengubah aturan pedoman.
+> Catatan: untuk naskah skripsi/Tugas Akhir, aturan isi & format tetap mengacu pada skill `pedoman-skripsi` (profil kampus/pedoman resmi bila ada, atau default umum berlabel) — tone hanya mengubah **cara menyajikan**, bukan mengubah aturan pedoman.

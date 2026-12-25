@@ -1,36 +1,45 @@
 #!/usr/bin/env python3
-"""Generator kerangka naskah Tugas Akhir (TA) sesuai Pedoman TA 2026
-Program Studi D3 Administrasi Bisnis, Jurusan Administrasi Bisnis,
-Politeknik Negeri Bali.
+"""Generator kerangka naskah skripsi/Tugas Akhir (.docx) lintas kampus.
 
-Membuat file .docx berisi kerangka naskah lengkap:
+Membuat file .docx berisi kerangka naskah lengkap sesuai pendekatan
+(kuantitatif / kualitatif / rancangan-desain produk):
   - Bagian awal: sampul, halaman judul, pernyataan keaslian, halaman
-    persetujuan & pengesahan (placeholder SINTARA), prakata, abstrak (ID),
+    persetujuan & pengesahan (placeholder), prakata, abstrak (ID),
     abstract (EN), daftar isi (field TOC), daftar tabel, daftar gambar,
     daftar lampiran.
-  - Bagian utama: Bab I-V sesuai pendekatan (kuatitatif / kualitatif /
-    rancangan-desain produk) lengkap dengan sub-bab resmi + catatan pengisian.
+  - Bagian utama: Bab I-V sesuai pendekatan lengkap dengan sub-bab +
+    catatan pengisian.
   - Bagian akhir: Daftar Pustaka dan Lampiran.
 
-Format yang diterapkan otomatis:
-  - Kertas A4, margin atas 4 cm, kiri 4 cm, bawah 3 cm, kanan 3 cm.
-  - Font Arial 12 pt; spasi 2 (double) untuk teks; justify; indentasi baris
-    pertama 1,27 cm (ketukan ke-7); spasi 1 untuk abstrak, tabel/gambar, kutipan.
-  - Judul bab (Heading 1) di tengah halaman baru, kapital; sub-bab (Heading 2)
-    bernomor angka Arab bertingkat dengan tab; judul tanpa titik akhir.
+Identitas kampus, istilah karya, dan format diambil dari profil kampus
+(file JSON di folder profiles/) atau default umum bila tanpa profil.
+Dengan `--profil pnb-administrasi-bisnis-2026`, script memakai format
+Pedoman TA 2026 PNB (Arial 12, margin 4-4-3-3, spasi 2, dll.). Tanpa
+profil, script memakai default umum dengan placeholder identitas yang
+wajib disesuaikan pengguna.
+
+Format yang diatur otomatis (mengikuti profil/default umum):
+  - Ukuran kertas A4, margin, jenis & ukuran huruf, spasi teks/awal/abstrak,
+    indentasi baris pertama, tab sub-bab.
+  - Judul bab (Heading 1) rata tengah di halaman baru; sub-bab (Heading 2)
+    bernomor angka Arab bertingkat; judul tanpa titik akhir.
   - Nomor halaman: bagian awal = angka Romawi kecil di bawah tengah;
     isi = angka Arab di kanan atas, kecuali halaman pertama tiap bab di
     bawah tengah (different first page).
-  - Sampul: judul Arial 18 pt; "Oleh"/Nama/NIM 14 pt; blok prodi-tahun 16 pt;
-    spasi 1,15; logo PNB 4 x 4 cm berupa placeholder (isi manual).
-  - Abstrak: 1 spasi, satu halaman, placeholder pengingat batas 200 kata &
-    kata kunci maksimal 5 kata.
+  - Teks justify + indentasi; abstrak satu spasi.
 
-Pemakaian:
-  uv run --with python-docx scripts/buat_naskah_docx.py \
-      --pendekatan kuantitatif --judul "JUDUL TUGAS AKHIR" \
-      --nama "Nama Mahasiswa" --nim "2215713001" --tahun 2026 \
-      --output naskah.docx
+Pemakaian (generik):
+  uv run --with python-docx scripts/buat_naskah_docx.py \\
+      --pendekatan kuantitatif --judul "JUDUL" \\
+      --nama "Nama" --nim "12345" --tahun 2026 \\
+      --kampus "Nama Kampus" --prodi "Nama Prodi" --kota "Kota" \\
+      --gelar "Sarjana (S1)" --output naskah.docx
+
+Pemakaian (profil PNB):
+  uv run --with python-docx scripts/buat_naskah_docx.py \\
+      --profil pnb-administrasi-bisnis-2026 \\
+      --pendekatan kuantitatif --judul "JUDUL" \\
+      --nama "Nama" --nim "2215713001" --tahun 2026 --output naskah.docx
 
 Tanpa uv: pip install python-docx lalu python3 buat_naskah_docx.py ...
 """
@@ -38,9 +47,12 @@ Tanpa uv: pip install python-docx lalu python3 buat_naskah_docx.py ...
 from __future__ import annotations
 
 import argparse
+import copy
 import datetime as _dt
+import json
 import re
 import sys
+from pathlib import Path
 
 try:
     from docx import Document
@@ -58,10 +70,163 @@ except ImportError as exc:  # pragma: no cover
     )
     raise SystemExit(1) from exc
 
-FONT = "Arial"
-PRODI = "Administrasi Bisnis"
-JURUSAN = "Administrasi Bisnis"
-INSTITUSI = "Politeknik Negeri Bali"
+SCRIPT_DIR = Path(__file__).resolve().parent
+PROFILES_DIR = SCRIPT_DIR.parent / "profiles"
+
+DEFAULT_PROFILE = {
+    "id": "generik",
+    "label": "Default umum (tanpa profil kampus)",
+    "institusi": "[NAMA PERGURUAN TINGGI]",
+    "prodi": "[PROGRAM STUDI]",
+    "jurusan": "",
+    "kota": "[KOTA]",
+    "gelar": "[GELAR]",
+    "istilah_karya": "Skripsi/Tugas Akhir",
+    "materai": "sesuai ketentuan kampus",
+    "salam_pembuka_prakata": "",
+    "salam_penutup_prakata": "",
+    "catatan_halaman_pengesahan": (
+        "[Halaman ini disiapkan mengikuti format lembar persetujuan dan pengesahan kampus. "
+        "Gunakan formulir/format resmi dari program studi atau sistem informasi akademik "
+        "kampus; unduh dan sisipkan menggantikan halaman ini.]"
+    ),
+    "logo_placeholder_sampul": "[Sisipkan logo kampus di sini - hitam putih]",
+    "logo_placeholder_judul": "[Sisipkan logo kampus di sini - berwarna]",
+    "abstrak_maks_kata": 200,
+    "kata_kunci_maks": 5,
+    "catatan_sumber_teori": (
+        "Gunakan buku dan jurnal ilmiah yang mutakhir (cek pedoman kampus untuk batas tahun terbit)."
+    ),
+    "catatan_penelitian_terdahulu": {
+        "kuantitatif": (
+            "Sertakan penelitian terdahulu dari jurnal bereputasi dalam 5 tahun terakhir "
+            "sesuai jumlah minimum yang ditetapkan pedoman kampus; sajikan sistematis dan "
+            "bandingkan dengan penelitian ini dalam bentuk tabel mapping."
+        ),
+        "kualitatif": (
+            "Sertakan penelitian terdahulu dari jurnal bereputasi dalam 5 tahun terakhir "
+            "sesuai jumlah minimum yang ditetapkan pedoman kampus; sajikan secara naratif "
+            "dan sistematis untuk memperkuat teori."
+        ),
+        "produk": (
+            "Sertakan penelitian terdahulu dari jurnal bereputasi dalam 5 tahun terakhir "
+            "sesuai jumlah minimum yang ditetapkan pedoman kampus; sajikan secara naratif "
+            "dan sistematis untuk memperkuat teori."
+        ),
+    },
+    "catatan_hipotesis": (
+        "Tulis hipotesis penelitian sebagai jawaban sementara yang disimpulkan dari tinjauan "
+        "pustaka dan tujuan penelitian. Sertakan penelitian terdahulu yang mendukung hipotesis "
+        "sesuai ketentuan pedoman kampus."
+    ),
+    "format": {
+        "font": "Arial",
+        "ukuran_font": 12,
+        "ukuran_judul": 18,
+        "ukuran_identitas": 14,
+        "ukuran_blok_institusi": 16,
+        "margin_atas_cm": 4,
+        "margin_kiri_cm": 4,
+        "margin_bawah_cm": 3,
+        "margin_kanan_cm": 3,
+        "spasi_teks": 2.0,
+        "spasi_awal": 1.15,
+        "spasi_abstrak": 1.0,
+        "indentasi_cm": 1.27,
+        "tab_subbab_cm": 1.27,
+    },
+    "langkah_manual": [
+        "Buka file, aktifkan editing view, lalu ganti placeholder [ ... ] dengan isi naskah.",
+        "Sisipkan logo kampus menggantikan teks placeholder logo.",
+        "Klik kanan Daftar Isi -> Update Field (F9) untuk memperbarui daftar isi.",
+        "Ganti halaman Persetujuan & Pengesahan dengan format resmi kampus; tempel materai bila diwajibkan.",
+        "Lengkapi Daftar Tabel/Gambar/Lampiran, Daftar Pustaka, dan periksa tata letak sesuai pedoman kampus.",
+    ],
+}
+
+
+def _deep_merge(base: dict, override: dict) -> dict:
+    result = copy.deepcopy(base)
+    for key, value in override.items():
+        if isinstance(value, dict) and isinstance(result.get(key), dict):
+            result[key] = _deep_merge(result[key], value)
+        else:
+            result[key] = copy.deepcopy(value)
+    return result
+
+
+def _iter_builtin_profiles() -> list[tuple[Path, dict]]:
+    found: list[tuple[Path, dict]] = []
+    if PROFILES_DIR.is_dir():
+        for path in sorted(PROFILES_DIR.glob("*/profil.json")):
+            try:
+                data = json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError) as exc:
+                sys.stderr.write(f"Profil tidak valid {path}: {exc}\n")
+                continue
+            found.append((path.parent, data))
+    return found
+
+
+def available_profiles() -> list[str]:
+    names: list[str] = []
+    for folder, data in _iter_builtin_profiles():
+        pid = data.get("id", folder.name)
+        aliases = data.get("alias", [])
+        suffix = f" (alias: {', '.join(aliases)})" if aliases else ""
+        names.append(f"{pid}{suffix}")
+    return names
+
+
+def load_profile(value: str | None) -> dict:
+    """Muat profil dari id bawaan, alias, folder, atau path file JSON."""
+    if not value:
+        return _deep_merge(DEFAULT_PROFILE, {})
+
+    candidate = Path(value).expanduser()
+    data: dict | None = None
+    if candidate.exists():
+        file_path = candidate / "profil.json" if candidate.is_dir() else candidate
+        if not file_path.is_file():
+            raise SystemExit(f"Profil tidak ditemukan: {file_path}")
+        try:
+            data = json.loads(file_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            raise SystemExit(f"Gagal membaca profil {file_path}: {exc}") from exc
+    elif value.endswith(".json") or "/" in value or "\\" in value:
+        raise SystemExit(f"File profil tidak ditemukan: {value}")
+
+    if data is None:
+        for folder, profile_data in _iter_builtin_profiles():
+            keys = {folder.name, str(profile_data.get("id", ""))}
+            keys.update(str(item) for item in profile_data.get("alias", []))
+            if value in keys:
+                data = profile_data
+                break
+
+    if data is None:
+        daftar = "; ".join(available_profiles()) or "(belum ada profil bawaan)"
+        raise SystemExit(
+            f"Profil '{value}' tidak dikenal.\nProfil bawaan: {daftar}\n"
+            "Gunakan id/alias profil, path file profil.json, atau jalankan tanpa --profil "
+            "untuk default umum."
+        )
+
+    return _deep_merge(DEFAULT_PROFILE, data)
+
+
+PROFIL: dict = copy.deepcopy(DEFAULT_PROFILE)
+FMT: dict = PROFIL["format"]
+FONT = FMT["font"]
+BASE_SIZE = int(FMT["ukuran_font"])
+
+
+def apply_profile(profile: dict) -> None:
+    global PROFIL, FMT, FONT, BASE_SIZE
+    PROFIL = profile
+    FMT = PROFIL["format"]
+    FONT = str(FMT["font"])
+    BASE_SIZE = int(FMT["ukuran_font"])
 
 # ---------------------------------------------------------------------------
 # Data sistematika tiga pendekatan (Pedoman TA 2026, hal. 18-19; isi: hal. 21-28)
@@ -87,32 +252,32 @@ PLACEHOLDER_1_4 = (
 
 
 def _teori_placeholder(pendekatan: str) -> str:
-    if pendekatan == "kuantitatif":
-        terdahulu = (
-            "Sertakan minimal 3 penelitian terdahulu dari jurnal bereputasi dalam 5 tahun terakhir; "
-            "sajikan sistematis dan bandingkan dengan penelitian ini dalam bentuk tabel mapping."
-        )
-    else:
-        terdahulu = (
-            "Sertakan minimal 5 penelitian terdahulu dari jurnal bereputasi dalam 5 tahun terakhir; "
-            "sajikan secara naratif dan sistematis untuk memperkuat teori."
-        )
+    catatan = PROFIL.get("catatan_penelitian_terdahulu", {})
+    terdahulu = catatan.get(pendekatan) or catatan.get("kualitatif", "")
+    sumber = PROFIL.get(
+        "catatan_sumber_teori",
+        "Gunakan buku dan jurnal ilmiah yang mutakhir (cek pedoman kampus untuk batas tahun terbit).",
+    )
     return (
         "[Tulis landasan teori yang relevan dengan judul, rumusan masalah, dan tujuan penelitian. "
-        "Gunakan buku terbitan 5 tahun terakhir (atau 10 tahun jika tidak ada edisi revisi) dan "
-        "jurnal ilmiah. " + terdahulu + "]"
+        + sumber + " " + terdahulu + "]"
     )
+
+
+def _hipotesis_placeholder() -> str:
+    catatan = PROFIL.get(
+        "catatan_hipotesis",
+        "Tulis hipotesis penelitian sebagai jawaban sementara yang disimpulkan dari tinjauan "
+        "pustaka dan tujuan penelitian. Sertakan penelitian terdahulu yang mendukung sesuai "
+        "ketentuan pedoman kampus.",
+    )
+    return "[" + catatan + "]"
 
 
 PLACEHOLDER_2_2 = (
     "[Tulis kerangka pemikiran penelitian: alur logis berdasarkan teori dan penelitian terdahulu "
     "untuk memahami masalah dan mencapai tujuan; sajikan naratif hubungan antarvariabel/unsur "
     "penelitian dan/atau bagan/diagram.]"
-)
-PLACEHOLDER_2_3 = (
-    "[Tulis hipotesis penelitian sebagai jawaban sementara yang disimpulkan dari tinjauan pustaka "
-    "dan tujuan penelitian. Satu hipotesis minimal didukung 3 penelitian terdahulu dengan hasil "
-    "yang mendukung hipotesis tersebut.]"
 )
 PLACEHOLDER_3_1 = (
     "[Jelaskan lokasi penelitian dan alasan pemilihannya sesuai pendekatan: kuantitatif = lokasi "
@@ -191,8 +356,8 @@ def _hasil_placeholder(pendekatan: str) -> str:
 PLACEHOLDER_4_3 = (
     "[Tulis pembahasan: makna dan implikasi hasil penelitian; kaitkan dengan teori-teori pada "
     "tinjauan pustaka; jawab rumusan masalah; bandingkan dengan penelitian terdahulu; jelaskan "
-    "temuan unik/perbedaan; uraikan relevansi hasil terhadap praktik nyata di bidang administrasi "
-    "bisnis. Harus logis, kritis, dan mendalam.]"
+    "temuan unik/perbedaan; uraikan relevansi hasil terhadap praktik nyata di bidang/konteks "
+    "penelitian. Harus logis, kritis, dan mendalam.]"
 )
 PLACEHOLDER_5_1 = (
     "[Tulis simpulan yang langsung menjawab rumusan masalah dan tujuan penelitian, disusun sesuai "
@@ -232,7 +397,7 @@ def build_struktur(pendekatan: str) -> list[dict]:
             "subbab": [
                 ("2.1", "Landasan Teori", _teori_placeholder("kuantitatif")),
                 ("2.2", "Kerangka Pemikiran Penelitian", PLACEHOLDER_2_2),
-                ("2.3", "Hipotesis Penelitian", PLACEHOLDER_2_3),
+                ("2.3", "Hipotesis Penelitian", _hipotesis_placeholder()),
             ],
         }
         bab3 = {
@@ -354,8 +519,9 @@ def build_struktur(pendekatan: str) -> list[dict]:
 # Helper format dokumen
 # ---------------------------------------------------------------------------
 
-def force_rfonts(rpr, name: str = FONT) -> None:
+def force_rfonts(rpr, name: str | None = None) -> None:
     """Memaksa rFonts (ascii/hAnsi/eastAsia/cs) dan menghapus atribut theme."""
+    name = name or FONT
     rfonts = rpr.get_or_add_rFonts()
     for attr in ("asciiTheme", "hAnsiTheme", "eastAsiaTheme", "cstheme"):
         key = qn("w:" + attr)
@@ -365,9 +531,10 @@ def force_rfonts(rpr, name: str = FONT) -> None:
         rfonts.set(qn("w:" + attr), name)
 
 
-def style_font(style, *, size: int = 12, bold: bool = False, italic: bool = False) -> None:
+def style_font(style, *, size: int | None = None, bold: bool = False,
+               italic: bool = False) -> None:
     style.font.name = FONT
-    style.font.size = Pt(size)
+    style.font.size = Pt(size if size is not None else BASE_SIZE)
     style.font.bold = bold
     style.font.italic = italic
     style.font.color.rgb = RGBColor(0, 0, 0)
@@ -383,7 +550,7 @@ def add_style(
     doc,
     name: str,
     *,
-    size: int = 12,
+    size: int | None = None,
     bold: bool = False,
     italic: bool = False,
     align=None,
@@ -418,67 +585,72 @@ def add_style(
 
 def setup_normal_and_headings(doc) -> None:
     styles = doc.styles
+    spasi_teks = float(FMT.get("spasi_teks", 2.0))
+    spasi_awal = float(FMT.get("spasi_awal", 1.15))
+    spasi_abstrak = float(FMT.get("spasi_abstrak", 1.0))
+    indentasi = float(FMT.get("indentasi_cm", 1.27))
+    tab_subbab = float(FMT.get("tab_subbab_cm", 1.27))
 
     normal = styles["Normal"]
-    style_font(normal, size=12, bold=False, italic=False)
+    style_font(normal, bold=False, italic=False)
     pf = normal.paragraph_format
     pf.line_spacing = 1.0
     pf.space_before = Pt(0)
     pf.space_after = Pt(0)
     pf.alignment = WD_ALIGN_PARAGRAPH.LEFT
 
-    # Heading 1 = judul bab: rata tengah, kapital, hitam, Arial 12, bold
+    # Heading 1 = judul bab: rata tengah, kapital, hitam, bold
     h1 = styles["Heading 1"]
-    style_font(h1, size=12, bold=True, italic=False)
+    style_font(h1, bold=True, italic=False)
     pf = h1.paragraph_format
     pf.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    pf.line_spacing = 2.0
+    pf.line_spacing = spasi_teks
     pf.first_line_indent = Cm(0)
     pf.left_indent = Cm(0)
     pf.space_before = Pt(0)
     pf.space_after = Pt(0)
     pf.keep_with_next = True
 
-    # Heading 2 = sub-bab: kiri, Arial 12 bold, hitam, nomor + tab
+    # Heading 2 = sub-bab: kiri, bold, hitam, nomor + tab
     h2 = styles["Heading 2"]
-    style_font(h2, size=12, bold=True, italic=False)
+    style_font(h2, bold=True, italic=False)
     pf = h2.paragraph_format
     pf.alignment = WD_ALIGN_PARAGRAPH.LEFT
-    pf.line_spacing = 2.0
+    pf.line_spacing = spasi_teks
     pf.first_line_indent = Cm(0)
     pf.left_indent = Cm(0)
     pf.space_before = Pt(0)
     pf.space_after = Pt(0)
     pf.keep_with_next = True
-    pf.tab_stops.add_tab_stop(Cm(1.27))
+    pf.tab_stops.add_tab_stop(Cm(tab_subbab))
 
     # Style khusus
     add_style(
         doc,
         "Isi Naskah",
         align=WD_ALIGN_PARAGRAPH.JUSTIFY,
-        line_spacing=2.0,
-        first_line=Cm(1.27),
+        line_spacing=spasi_teks,
+        first_line=Cm(indentasi),
     )
     add_style(
         doc,
         "Isi Awal",
         align=WD_ALIGN_PARAGRAPH.JUSTIFY,
-        line_spacing=1.15,
+        line_spacing=spasi_awal,
         first_line=Cm(0),
     )
     add_style(
         doc,
         "Isi Awal Kiri",
         align=WD_ALIGN_PARAGRAPH.LEFT,
-        line_spacing=1.15,
+        line_spacing=spasi_awal,
         first_line=Cm(0),
     )
     add_style(
         doc,
         "Judul Awal",
         align=WD_ALIGN_PARAGRAPH.CENTER,
-        line_spacing=1.15,
+        line_spacing=spasi_awal,
         first_line=Cm(0),
         bold=True,
         keep_with_next=True,
@@ -487,28 +659,28 @@ def setup_normal_and_headings(doc) -> None:
         doc,
         "Abstrak",
         align=WD_ALIGN_PARAGRAPH.JUSTIFY,
-        line_spacing=1.0,
+        line_spacing=spasi_abstrak,
         first_line=Cm(0),
     )
     add_style(
         doc,
         "Tengah",
         align=WD_ALIGN_PARAGRAPH.CENTER,
-        line_spacing=1.15,
+        line_spacing=spasi_awal,
         first_line=Cm(0),
     )
     add_style(
         doc,
         "Kanan",
         align=WD_ALIGN_PARAGRAPH.RIGHT,
-        line_spacing=1.15,
+        line_spacing=spasi_awal,
         first_line=Cm(0),
     )
 
 
-def set_run(run, *, size: int = 12, bold: bool = False, italic: bool = False):
+def set_run(run, *, size: int | None = None, bold: bool = False, italic: bool = False):
     run.font.name = FONT
-    run.font.size = Pt(size)
+    run.font.size = Pt(size if size is not None else BASE_SIZE)
     run.font.bold = bold
     run.font.italic = italic
     run.font.color.rgb = RGBColor(0, 0, 0)
@@ -516,8 +688,8 @@ def set_run(run, *, size: int = 12, bold: bool = False, italic: bool = False):
     return run
 
 
-def add_text(doc, text: str, style: str, *, page_break_before: bool = False, size: int = 12,
-             bold: bool = False, italic: bool = False):
+def add_text(doc, text: str, style: str, *, page_break_before: bool = False,
+             size: int | None = None, bold: bool = False, italic: bool = False):
     p = doc.add_paragraph(style=style)
     if text:
         set_run(p.add_run(text), size=size, bold=bold, italic=italic)
@@ -526,14 +698,14 @@ def add_text(doc, text: str, style: str, *, page_break_before: bool = False, siz
     return p
 
 
-def add_centered_custom(doc, text: str, *, size: int = 12, bold: bool = False,
-                        spacing: float = 1.15, align=WD_ALIGN_PARAGRAPH.CENTER,
+def add_centered_custom(doc, text: str, *, size: int | None = None, bold: bool = False,
+                        spacing: float | None = None, align=WD_ALIGN_PARAGRAPH.CENTER,
                         space_before: float = 0, space_after: float = 0,
                         page_break_before: bool = False):
     p = doc.add_paragraph()
     pf = p.paragraph_format
     pf.alignment = align
-    pf.line_spacing = spacing
+    pf.line_spacing = spacing if spacing is not None else float(FMT.get("spasi_awal", 1.15))
     pf.first_line_indent = Cm(0)
     pf.space_before = Pt(space_before)
     pf.space_after = Pt(space_after)
@@ -561,10 +733,10 @@ def setup_page(section) -> None:
     section.orientation = 0  # portrait
     section.page_width = Cm(21.0)
     section.page_height = Cm(29.7)
-    section.top_margin = Cm(4)
-    section.left_margin = Cm(4)
-    section.bottom_margin = Cm(3)
-    section.right_margin = Cm(3)
+    section.top_margin = Cm(float(FMT.get("margin_atas_cm", 4)))
+    section.left_margin = Cm(float(FMT.get("margin_kiri_cm", 4)))
+    section.bottom_margin = Cm(float(FMT.get("margin_bawah_cm", 3)))
+    section.right_margin = Cm(float(FMT.get("margin_kanan_cm", 3)))
     section.header_distance = Cm(1.5)
     section.footer_distance = Cm(1.5)
     section.gutter = Cm(0)
@@ -602,7 +774,7 @@ def _clear_paragraph(p) -> None:
 
 def add_page_field(paragraph) -> None:
     run = paragraph.add_run()
-    set_run(run, size=12)
+    set_run(run)
     r = run._r
     fld_begin = OxmlElement("w:fldChar")
     fld_begin.set(qn("w:fldCharType"), "begin")
@@ -719,7 +891,7 @@ def config_back_section(doc, section) -> None:
 
 def add_toc_field(paragraph) -> None:
     run = paragraph.add_run()
-    set_run(run, size=12)
+    set_run(run)
     r = run._r
     fld_begin = OxmlElement("w:fldChar")
     fld_begin.set(qn("w:fldCharType"), "begin")
@@ -741,82 +913,126 @@ def add_toc_field(paragraph) -> None:
 # Isi dokumen
 # ---------------------------------------------------------------------------
 
+def _block_institusi(tahun: str) -> list[str]:
+    """Susun baris blok institusi dari profil atau dari field identitas."""
+    baris = PROFIL.get("baris_blok")
+    if baris:
+        return [str(item).replace("{tahun}", str(tahun)) for item in baris]
+    lines: list[str] = []
+    prodi = str(PROFIL.get("prodi", "")).strip()
+    jurusan = str(PROFIL.get("jurusan", "")).strip()
+    institusi = str(PROFIL.get("institusi", "")).strip()
+    kota = str(PROFIL.get("kota", "")).strip()
+    if prodi:
+        lines.append(f"PROGRAM STUDI {prodi.upper()}")
+    if jurusan:
+        lines.append(f"JURUSAN {jurusan.upper()}")
+    if institusi:
+        lines.append(institusi.upper())
+    if kota:
+        lines.append(kota.upper())
+    lines.append(str(tahun))
+    return lines
+
+
+def _kalimat_pengajuan() -> list[str]:
+    kalimat = PROFIL.get("kalimat_pengajuan")
+    if kalimat:
+        return [str(item) for item in kalimat]
+    gelar = str(PROFIL.get("gelar", "[GELAR]"))
+    prodi = str(PROFIL.get("prodi", "[PROGRAM STUDI]"))
+    return [
+        "Untuk Memenuhi Persyaratan Dalam Memperoleh",
+        f"Gelar {gelar} Program Studi {prodi}",
+    ]
+
+
+def _spasi_awal() -> float:
+    return float(FMT.get("spasi_awal", 1.15))
+
+
 def add_cover(doc, *, judul: str, nama: str, nim: str, tahun: str) -> None:
     # Judul dibiarkan membungkus otomatis (rata tengah). Untuk "segitiga terbaik",
     # pengguna dapat menambahkan line break manual di Word.
-    add_centered_custom(doc, judul, size=18, bold=True, spacing=1.15)
+    uk_judul = int(FMT.get("ukuran_judul", 18))
+    uk_identitas = int(FMT.get("ukuran_identitas", 14))
+    uk_blok = int(FMT.get("ukuran_blok_institusi", 16))
+    spasi_awal = _spasi_awal()
+    add_centered_custom(doc, judul, size=uk_judul, bold=True, spacing=spasi_awal)
     add_centered_custom(
         doc,
-        "[Sisipkan Logo PNB di sini - diameter 4 x 4 cm, hitam putih]",
-        size=12, bold=False, spacing=1.15, space_before=42, space_after=42,
+        str(PROFIL.get("logo_placeholder_sampul", DEFAULT_PROFILE["logo_placeholder_sampul"])),
+        size=BASE_SIZE, bold=False, spacing=spasi_awal, space_before=42, space_after=42,
     )
-    add_centered_custom(doc, "Oleh", size=14, bold=False, spacing=1.15)
-    add_centered_custom(doc, nama, size=14, bold=True, spacing=1.15)
-    add_centered_custom(doc, f"NIM {nim}", size=14, bold=True, spacing=1.15)
-    block = [
-        f"PROGRAM STUDI {PRODI.upper()}",
-        f"JURUSAN {JURUSAN.upper()}",
-        INSTITUSI.upper(),
-        "BADUNG",
-        str(tahun),
-    ]
-    for i, line in enumerate(block):
+    add_centered_custom(doc, "Oleh", size=uk_identitas, bold=False, spacing=spasi_awal)
+    add_centered_custom(doc, nama, size=uk_identitas, bold=True, spacing=spasi_awal)
+    add_centered_custom(doc, f"NIM {nim}", size=uk_identitas, bold=True, spacing=spasi_awal)
+    for i, line in enumerate(_block_institusi(tahun)):
         add_centered_custom(
-            doc, line, size=16, bold=True, spacing=1.15,
+            doc, line, size=uk_blok, bold=True, spacing=spasi_awal,
             space_before=110 if i == 0 else 0,
         )
 
 
 def add_halaman_judul(doc, *, judul: str, nama: str, nim: str, tahun: str) -> None:
-    add_centered_custom(doc, judul, size=18, bold=True, spacing=1.15)
-    add_centered_custom(
-        doc,
-        "Untuk Memenuhi Persyaratan Dalam Memperoleh",
-        size=12, spacing=1.15, space_before=24,
-    )
-    add_centered_custom(
-        doc,
-        "Gelar DIII (Diploma Tiga) Program Studi Administrasi Bisnis",
-        size=12, spacing=1.15,
-    )
-    add_centered_custom(
-        doc,
-        "[Sisipkan Logo PNB di sini - diameter 4 x 4 cm, berwarna]",
-        size=12, spacing=1.15, space_before=36, space_after=36,
-    )
-    add_centered_custom(doc, "Oleh", size=14, spacing=1.15)
-    add_centered_custom(doc, nama, size=14, bold=True, spacing=1.15)
-    add_centered_custom(doc, f"NIM {nim}", size=14, bold=True, spacing=1.15)
-    block = [
-        f"PROGRAM STUDI {PRODI.upper()}",
-        f"JURUSAN {JURUSAN.upper()}",
-        INSTITUSI.upper(),
-        "BADUNG",
-        str(tahun),
-    ]
-    for i, line in enumerate(block):
+    uk_judul = int(FMT.get("ukuran_judul", 18))
+    uk_identitas = int(FMT.get("ukuran_identitas", 14))
+    uk_blok = int(FMT.get("ukuran_blok_institusi", 16))
+    spasi_awal = _spasi_awal()
+    add_centered_custom(doc, judul, size=uk_judul, bold=True, spacing=spasi_awal)
+    kalimat = _kalimat_pengajuan()
+    for i, line in enumerate(kalimat):
         add_centered_custom(
-            doc, line, size=16, bold=True, spacing=1.15,
+            doc, line, size=BASE_SIZE, spacing=spasi_awal,
+            space_before=24 if i == 0 else 0,
+        )
+    add_centered_custom(
+        doc,
+        str(PROFIL.get("logo_placeholder_judul", DEFAULT_PROFILE["logo_placeholder_judul"])),
+        size=BASE_SIZE, spacing=spasi_awal, space_before=36, space_after=36,
+    )
+    add_centered_custom(doc, "Oleh", size=uk_identitas, spacing=spasi_awal)
+    add_centered_custom(doc, nama, size=uk_identitas, bold=True, spacing=spasi_awal)
+    add_centered_custom(doc, f"NIM {nim}", size=uk_identitas, bold=True, spacing=spasi_awal)
+    for i, line in enumerate(_block_institusi(tahun)):
+        add_centered_custom(
+            doc, line, size=uk_blok, bold=True, spacing=spasi_awal,
             space_before=88 if i == 0 else 0,
         )
 
 
 def add_pernyataan_keaslian(doc, *, judul: str, nama: str, nim: str, tahun: str) -> None:
-    add_text(doc, "SURAT PERNYATAAN KEASLIAN KARYA TUGAS AKHIR *)", "Judul Awal", page_break_before=True)
-    add_blank(doc, spacing=1.15)
+    istilah = str(PROFIL.get("istilah_karya", "Skripsi/Tugas Akhir"))
+    spasi_awal = _spasi_awal()
+    add_text(
+        doc,
+        f"SURAT PERNYATAAN KEASLIAN KARYA {istilah.upper()} *)",
+        "Judul Awal",
+        page_break_before=True,
+    )
+    add_blank(doc, spacing=spasi_awal)
     add_text(doc, "Yang bertanda tangan di bawah ini:", "Isi Awal Kiri")
-    for label, val in (("Nama", nama), ("NIM", nim), ("Prodi/Jurusan", f"{PRODI}/{JURUSAN}")):
+    identitas = [("Nama", nama), ("NIM", nim)]
+    prodi = str(PROFIL.get("prodi", "")).strip()
+    jurusan = str(PROFIL.get("jurusan", "")).strip()
+    if prodi and jurusan:
+        identitas.append(("Prodi/Jurusan", f"{prodi}/{jurusan}"))
+    elif prodi:
+        identitas.append(("Program Studi", prodi))
+    elif jurusan:
+        identitas.append(("Jurusan", jurusan))
+    for label, val in identitas:
         add_text(doc, f"{label:<18}: {val}", "Isi Awal Kiri")
-    add_blank(doc, spacing=1.15)
-    add_text(doc, "Dengan ini menyatakan bahwa naskah Tugas Akhir saya dengan judul:", "Isi Awal")
+    add_blank(doc, spacing=spasi_awal)
+    add_text(doc, f"Dengan ini menyatakan bahwa naskah {istilah} saya dengan judul:", "Isi Awal")
     add_text(doc, f"\u201c{judul}\u201d", "Isi Awal")
     add_text(
         doc,
-        "adalah memang benar asli karya saya. Dengan ini saya juga menyatakan bahwa dalam naskah "
-        "Tugas Akhir ini tidak terdapat karya orang lain yang pernah diajukan untuk memperoleh "
+        f"adalah memang benar asli karya saya. Dengan ini saya juga menyatakan bahwa dalam naskah "
+        f"{istilah} ini tidak terdapat karya orang lain yang pernah diajukan untuk memperoleh "
         "gelar di suatu perguruan tinggi, dan atau sepanjang pengetahuan saya juga tidak terdapat "
         "karya atau pendapat yang pernah ditulis atau diterbitkan oleh orang lain, kecuali yang "
-        "secara tertulis diacu dalam naskah Tugas Akhir ini dan disebutkan pada daftar pustaka.",
+        f"secara tertulis diacu dalam naskah {istilah} ini dan disebutkan pada daftar pustaka.",
         "Isi Awal",
     )
     add_text(
@@ -826,10 +1042,12 @@ def add_pernyataan_keaslian(doc, *, judul: str, nama: str, nim: str, tahun: str)
         "Isi Awal",
     )
     add_blank(doc, spacing=1.0)
-    add_text(doc, f"Badung, .............................. {tahun}", "Kanan")
+    kota = str(PROFIL.get("kota", "[KOTA]"))
+    add_text(doc, f"{kota}, .............................. {tahun}", "Kanan")
     add_text(doc, "Yang menyatakan,", "Kanan")
     add_blank(doc, spacing=1.0)
-    add_text(doc, "[tempel materai Rp10.000]", "Kanan")
+    materai = str(PROFIL.get("materai", DEFAULT_PROFILE["materai"]))
+    add_text(doc, f"[tempel materai {materai}]", "Kanan")
     add_blank(doc, spacing=1.0)
     add_text(doc, nama, "Kanan")
     add_text(doc, nim, "Kanan")
@@ -839,65 +1057,81 @@ def add_pernyataan_keaslian(doc, *, judul: str, nama: str, nim: str, tahun: str)
 
 def add_persetujuan_pengesahan(doc) -> None:
     add_text(doc, "LEMBAR PERSETUJUAN DAN PENGESAHAN", "Judul Awal", page_break_before=True)
-    add_blank(doc, spacing=1.15)
+    add_blank(doc, spacing=_spasi_awal())
     add_text(
         doc,
-        "[Halaman ini menggunakan Form 4 - Lembar Persetujuan dan Pengesahan yang digenerate "
-        "secara otomatis oleh sistem SINTARA setelah naskah Tugas Akhir disetujui oleh dosen "
-        "pembimbing. Unduh form tersebut di akun SINTARA (https://sintara.pnb.ac.id), lalu "
-        "sisipkan menggantikan halaman ini.]",
+        str(PROFIL.get(
+            "catatan_halaman_pengesahan",
+            DEFAULT_PROFILE["catatan_halaman_pengesahan"],
+        )),
         "Isi Awal",
         italic=True,
     )
 
 
 def add_prakata(doc, *, nama: str, tahun: str) -> None:
+    istilah = str(PROFIL.get("istilah_karya", "Skripsi/Tugas Akhir"))
+    spasi_awal = _spasi_awal()
     add_text(doc, "PRAKATA", "Judul Awal", page_break_before=True)
-    add_blank(doc, spacing=1.15)
-    add_text(doc, "Om Swastyastu,", "Isi Awal Kiri")
+    add_blank(doc, spacing=spasi_awal)
+    pembuka = str(PROFIL.get("salam_pembuka_prakata", "")).strip()
+    if pembuka:
+        add_text(doc, pembuka, "Isi Awal Kiri")
     add_text(
         doc,
         "[Tulis prakata secara ringkas (1-2 halaman): latar belakang, tujuan penulisan, dan "
-        "ucapan terima kasih kepada pihak-pihak yang telah membantu penyusunan Tugas Akhir.]",
+        f"ucapan terima kasih kepada pihak-pihak yang telah membantu penyusunan {istilah}.]",
         "Isi Naskah",
     )
-    add_text(doc, "Om Santih Santih Santih Om.", "Isi Awal Kiri")
+    penutup = str(PROFIL.get("salam_penutup_prakata", "")).strip()
+    if penutup:
+        add_text(doc, penutup, "Isi Awal Kiri")
     add_blank(doc, spacing=1.0)
-    add_text(doc, f"Badung, .............................. {tahun}", "Kanan")
+    kota = str(PROFIL.get("kota", "[KOTA]"))
+    add_text(doc, f"{kota}, .............................. {tahun}", "Kanan")
     add_text(doc, "Penulis,", "Kanan")
     add_blank(doc, spacing=1.0)
     add_text(doc, nama, "Kanan")
 
 
 def add_abstrak(doc) -> None:
+    maks_kata = PROFIL.get("abstrak_maks_kata")
+    batas_id = f"maksimal {maks_kata} kata" if maks_kata else "sesuai batas kata pedoman kampus"
+    kata_kunci_maks = PROFIL.get("kata_kunci_maks")
+    kk_id = f"maksimal {kata_kunci_maks} kata" if kata_kunci_maks else "sesuai pedoman kampus"
+    batas_en = f"maximum {maks_kata} words" if maks_kata else "according to campus guideline"
+    kk_en = f"maximum {kata_kunci_maks} words" if kata_kunci_maks else "according to campus guideline"
+    spasi_awal = _spasi_awal()
+
     add_text(doc, "ABSTRAK", "Judul Awal", page_break_before=True)
-    add_blank(doc, spacing=1.15)
+    add_blank(doc, spacing=spasi_awal)
     add_text(
         doc,
-        "[Tulis abstrak dalam bahasa Indonesia: memuat judul TA, perumusan masalah, tujuan "
-        "penelitian, metode penelitian, dan hasil penelitian. Ketentuan: satu halaman, maksimal "
-        "200 kata, satu spasi, tanpa paragraf (satu blok teks), tanpa mencantumkan rumus/"
+        "[Tulis abstrak dalam bahasa Indonesia: memuat judul, perumusan masalah, tujuan "
+        "penelitian, metode penelitian, dan hasil penelitian. Ketentuan: satu halaman, "
+        f"{batas_id}, satu spasi, tanpa paragraf (satu blok teks), tanpa mencantumkan rumus/"
         "persamaan statistik. Hapus teks petunjuk ini setelah selesai.]",
         "Abstrak",
     )
     add_blank(doc, spacing=1.0)
-    add_text(doc, "Kata kunci: [kata kunci 1], [kata kunci 2], [maksimal 5 kata]", "Abstrak")
+    add_text(doc, f"Kata kunci: [kata kunci 1], [kata kunci 2], [{kk_id}]", "Abstrak")
 
     add_text(doc, "ABSTRACT", "Judul Awal", page_break_before=True)
-    add_blank(doc, spacing=1.15)
+    add_blank(doc, spacing=spasi_awal)
     add_text(
         doc,
         "[Write the English abstract here: state the title, research problem, research objective, "
-        "method, and results. Requirements: one page, maximum 200 words, single spacing, no "
-        "paragraph breaks, no statistical formulas/equations. Delete this instruction text when "
-        "finished.]",
+        "method, and results. Requirements: one page, "
+        f"{batas_en}, single spacing, no paragraph breaks, no statistical formulas/equations. "
+        "Delete this instruction text when finished.]",
         "Abstrak",
     )
     add_blank(doc, spacing=1.0)
-    add_text(doc, "Keywords: [keyword 1], [keyword 2], [maximum 5 words]", "Abstrak")
+    add_text(doc, f"Keywords: [keyword 1], [keyword 2], [{kk_en}]", "Abstrak")
 
 
 def add_daftar_awal(doc) -> None:
+    spasi_awal = _spasi_awal()
     # Daftar Isi (field TOC)
     add_text(doc, "DAFTAR ISI", "Judul Awal", page_break_before=True)
     add_blank(doc, spacing=1.0)
@@ -913,27 +1147,27 @@ def add_daftar_awal(doc) -> None:
     )
 
     add_text(doc, "DAFTAR TABEL", "Judul Awal", page_break_before=True)
-    add_blank(doc, spacing=1.15)
+    add_blank(doc, spacing=spasi_awal)
     add_text(
         doc,
         "[Belum ada tabel. Susun daftar tabel secara runut beserta nomor halaman; penomoran "
-        "tabel mengikuti letak bab: Tabel 3.1 = tabel pertama di Bab III (lihat Form 7). Hapus "
-        "catatan ini setelah daftar diisi.]",
+        "tabel mengikuti ketentuan kampus (default umum: mengikuti letak bab, mis. Tabel 3.1 = "
+        "tabel pertama di Bab III). Hapus catatan ini setelah daftar diisi.]",
         "Isi Awal",
     )
 
     add_text(doc, "DAFTAR GAMBAR", "Judul Awal", page_break_before=True)
-    add_blank(doc, spacing=1.15)
+    add_blank(doc, spacing=spasi_awal)
     add_text(
         doc,
         "[Belum ada gambar. Susun daftar gambar secara runut beserta nomor halaman; penomoran "
-        "gambar mengikuti letak bab: Gambar 4.1 = gambar pertama di Bab IV (lihat Form 7). Hapus "
-        "catatan ini setelah daftar diisi.]",
+        "gambar mengikuti ketentuan kampus (default umum: mengikuti letak bab, mis. Gambar 4.1 = "
+        "gambar pertama di Bab IV). Hapus catatan ini setelah daftar diisi.]",
         "Isi Awal",
     )
 
     add_text(doc, "DAFTAR LAMPIRAN", "Judul Awal", page_break_before=True)
-    add_blank(doc, spacing=1.15)
+    add_blank(doc, spacing=spasi_awal)
     add_text(
         doc,
         "[Belum ada lampiran. Susun daftar lampiran secara runut beserta nomor halaman. Hapus "
@@ -946,52 +1180,53 @@ def add_bab(doc, bab: dict, *, first_bab: bool) -> None:
     # Heading 1: BAB <romawi> + baris baru + judul bab
     p = doc.add_paragraph(style="Heading 1")
     r1 = p.add_run(f"BAB {bab['nomor']}")
-    set_run(r1, size=12, bold=True)
+    set_run(r1, bold=True)
     r1.add_break(WD_BREAK.LINE)
     r2 = p.add_run(bab["judul"])
-    set_run(r2, size=12, bold=True)
+    set_run(r2, bold=True)
     for num, title, placeholder in bab["subbab"]:
         doc.add_paragraph(style="Heading 2").add_run(f"{num}\t{title}")
-        # Pastikan run Heading 2 memakai font Arial (style sudah mengatur)
         doc.add_paragraph(placeholder, style="Isi Naskah")
 
 
 def add_back_matter(doc) -> None:
     # Daftar Pustaka
     p = doc.add_paragraph(style="Heading 1")
-    set_run(p.add_run("DAFTAR PUSTAKA"), size=12, bold=True)
+    set_run(p.add_run("DAFTAR PUSTAKA"), bold=True)
     doc.add_paragraph(
-        "[Susun Daftar Pustaka sesuai gaya APA yang ditetapkan pedoman (pedoman: APA edisi ke-7) "
-        "menggunakan aplikasi manajemen referensi seperti Mendeley, Zotero, atau EndNote. "
-        "Cantumkan hanya sumber yang benar-benar dirujuk dalam naskah. Ikuti pola contoh pedoman "
-        "untuk setiap jenis sumber (buku, jurnal, e-book, prosiding, regulasi, skripsi, website, "
-        "dll.). Hapus teks petunjuk ini setelah selesai.]",
+        "[Susun Daftar Pustaka sesuai gaya sitasi yang ditetapkan pedoman kampus (default umum: "
+        "APA edisi ke-7). Gunakan aplikasi manajemen referensi (mis. Mendeley, Zotero, EndNote) "
+        "bila diwajibkan/dianjurkan. Cantumkan hanya sumber yang benar-benar dirujuk dalam naskah. "
+        "Ikuti pola contoh pedoman kampus untuk setiap jenis sumber (buku, jurnal, e-book, "
+        "prosiding, regulasi, skripsi, website, dll.). Hapus teks petunjuk ini setelah selesai.]",
         style="Isi Awal",
     )
     # Lampiran
     p2 = doc.add_paragraph(style="Heading 1")
     p2.paragraph_format.page_break_before = True
-    set_run(p2.add_run("LAMPIRAN"), size=12, bold=True)
+    set_run(p2.add_run("LAMPIRAN"), bold=True)
     doc.add_paragraph(
         "[Lampirkan data pendukung: kuesioner, pedoman wawancara, dokumentasi, hasil olahan data, "
-        "desain produk, foto kegiatan, lembar kontrol bimbingan, dan salinan Form 8 (bila "
-        "digunakan). Hapus teks petunjuk ini setelah selesai.]",
+        "desain produk, foto kegiatan, catatan/lembar bimbingan, surat izin pengambilan data (bila "
+        "digunakan), dan dokumen lain yang relevan. Hapus teks petunjuk ini setelah selesai.]",
         style="Isi Awal",
     )
 
 
 def set_core_properties(doc, *, judul: str, nama: str, pendekatan: str) -> None:
     cp = doc.core_properties
-    cp.title = f"Kerangka Tugas Akhir - {judul}"
+    cp.title = f"Kerangka {PROFIL.get('istilah_karya', 'Skripsi/Tugas Akhir')} - {judul}"
     cp.author = nama if not nama.startswith("[") else ""
-    cp.subject = f"Pedoman TA 2026 - Prodi D3 Administrasi Bisnis PNB - pendekatan {pendekatan}"
+    cp.subject = f"{PROFIL.get('label', 'Default umum')} - pendekatan {pendekatan}"
     cp.comments = (
-        "Dibuat dengan scripts/buat_naskah_docx.py (skill pedoman-ta-pnb). "
-        "Isi placeholder, logo, Form 4/5 dari SINTARA, materai, dan periksa tata letak di Word."
+        "Dibuat dengan scripts/buat_naskah_docx.py (skill pedoman-skripsi; "
+        f"profil: {PROFIL.get('id', 'generik')})."
     )
 
 
-def build_document(*, pendekatan: str, judul: str, nama: str, nim: str, tahun: str):
+def build_document(*, pendekatan: str, judul: str, nama: str, nim: str, tahun: str,
+                   profile: dict | None = None):
+    apply_profile(profile if profile is not None else copy.deepcopy(DEFAULT_PROFILE))
     doc = Document()
     setup_normal_and_headings(doc)
 
@@ -1055,31 +1290,77 @@ def normalize_pendekatan(value: str) -> str:
     return PENDEKATAN_MAP[key]
 
 
+def _fmt_num(value) -> str:
+    return f"{float(value):g}".replace(".", ",")
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Buat kerangka naskah Tugas Akhir (.docx) sesuai Pedoman TA 2026 "
-                    "Prodi D3 Administrasi Bisnis, Politeknik Negeri Bali.",
+        description=(
+            "Buat kerangka naskah skripsi/Tugas Akhir (.docx) lintas kampus. "
+            "Gunakan --profil untuk memakai aturan kampus bawaan, atau isi identitas "
+            "kampus lewat flag (tanpa profil = default umum dengan placeholder)."
+        ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog=(
-            "Contoh:\n"
+            "Contoh (generik, identitas lewat flag):\n"
             "  uv run --with python-docx scripts/buat_naskah_docx.py \\\n"
-            "      --pendekatan kuantitatif --judul \"PENGARUH KUALITAS LAYANAN TERHADAP KEPUASAN PELANGGAN\" \\\n"
-            "      --nama \"Nama Mahasiswa\" --nim \"2215713001\" --tahun 2026 --output naskah.docx\n"
+            "      --pendekatan kuantitatif --judul \"JUDUL\" \\\n"
+            "      --nama \"Nama\" --nim \"12345\" --tahun 2026 \\\n"
+            "      --kampus \"Nama Kampus\" --prodi \"Nama Prodi\" --kota \"Kota\" \\\n"
+            "      --gelar \"Sarjana (S1)\" --output naskah.docx\n\n"
+            "Contoh (profil PNB 2026):\n"
+            "  uv run --with python-docx scripts/buat_naskah_docx.py \\\n"
+            "      --profil pnb-administrasi-bisnis-2026 --pendekatan kuantitatif \\\n"
+            "      --judul \"JUDUL\" --nama \"Nama\" --nim \"2215713001\" \\\n"
+            "      --tahun 2026 --output naskah.docx\n"
         ),
     )
     parser.add_argument("--pendekatan", required=True, type=normalize_pendekatan,
                         help="kuantitatif | kualitatif | produk (rancangan/desain produk)")
-    parser.add_argument("--judul", default="[JUDUL TUGAS AKHIR]", help="Judul Tugas Akhir")
+    parser.add_argument("--profil", default=None,
+                        help="id/alias profil bawaan, folder profil, atau path file profil.json")
+    parser.add_argument("--judul", default=None,
+                        help="Judul naskah (default: placeholder sesuai istilah karya profil)")
     parser.add_argument("--nama", default="[Nama Mahasiswa]", help="Nama mahasiswa")
-    parser.add_argument("--nim", default="[NIM]", help="NIM mahasiswa")
+    parser.add_argument("--nim", default="[NIM]", help="NIM/NPM mahasiswa")
     parser.add_argument("--tahun", default=str(_dt.date.today().year),
                         help="Tahun pada sampul/halaman judul (default: tahun ini)")
     parser.add_argument("--output", default="Naskah_Tugas_Akhir.docx",
                         help="Nama file .docx keluaran (default: Naskah_Tugas_Akhir.docx)")
+    parser.add_argument("--kampus", default=None,
+                        help="Nama perguruan tinggi (menimpa nilai dari profil)")
+    parser.add_argument("--prodi", default=None,
+                        help="Nama program studi (menimpa nilai dari profil)")
+    parser.add_argument("--jurusan", default=None,
+                        help="Nama jurusan/fakultas; string kosong untuk menyembunyikan baris jurusan")
+    parser.add_argument("--kota", default=None,
+                        help="Kota pada sampul/tanda tangan (menimpa nilai dari profil)")
+    parser.add_argument("--gelar", default=None,
+                        help="Gelar pada kalimat pengajuan, mis. 'Sarjana (S1)' (menimpa profil)")
     args = parser.parse_args(argv)
 
-    judul = re.sub(r"\s+", " ", args.judul).strip() or "[JUDUL TUGAS AKHIR]"
-    if judul != "[JUDUL TUGAS AKHIR]":
+    profile = load_profile(args.profil)
+    overrides = {
+        "institusi": args.kampus,
+        "prodi": args.prodi,
+        "jurusan": args.jurusan,
+        "kota": args.kota,
+        "gelar": args.gelar,
+    }
+    for key, val in overrides.items():
+        if val is not None:
+            profile[key] = val
+    if any(v is not None for v in (args.kampus, args.prodi, args.jurusan, args.kota)):
+        profile.pop("baris_blok", None)
+    if args.prodi is not None or args.gelar is not None:
+        profile.pop("kalimat_pengajuan", None)
+    apply_profile(profile)
+
+    istilah = str(profile.get("istilah_karya", "Skripsi/Tugas Akhir"))
+    default_judul = f"[JUDUL {istilah.upper()}]"
+    judul = re.sub(r"\s+", " ", args.judul or default_judul).strip() or default_judul
+    if args.judul and not judul.startswith("["):
         judul = judul.upper()
     output = args.output
     if not output.lower().endswith(".docx"):
@@ -1091,32 +1372,46 @@ def main(argv: list[str] | None = None) -> int:
         nama=args.nama,
         nim=args.nim,
         tahun=str(args.tahun),
+        profile=profile,
     )
     doc.save(output)
 
-    print("Berhasil membuat kerangka naskah Tugas Akhir:")
+    fmt = PROFIL["format"]
+    print("Berhasil membuat kerangka naskah:")
     print(f"  File        : {output}")
+    print(f"  Profil      : {PROFIL.get('label', 'Default umum')} [{PROFIL.get('id', 'generik')}]")
     print(f"  Pendekatan  : {args.pendekatan}")
     print(f"  Judul       : {judul}")
     print(f"  Nama / NIM  : {args.nama} / {args.nim}")
     print(f"  Tahun       : {args.tahun}")
+    if PROFIL.get("id") == "generik":
+        print("  Catatan     : tanpa --profil; identitas dan format memakai default umum. "
+              "Verifikasi dengan pedoman kampus.")
     print()
-    print("Yang sudah diatur otomatis:")
-    print("  - A4; margin atas 4 cm, kiri 4 cm, bawah 3 cm, kanan 3 cm; Arial 12 pt.")
-    print("  - Spasi 2 (double), justify, indentasi baris pertama 1,27 cm; abstrak spasi 1.")
+    print("Yang sudah diatur otomatis (mengikuti profil/default umum):")
+    print(
+        f"  - A4; margin atas {_fmt_num(fmt['margin_atas_cm'])} cm, kiri "
+        f"{_fmt_num(fmt['margin_kiri_cm'])} cm, bawah {_fmt_num(fmt['margin_bawah_cm'])} cm, "
+        f"kanan {_fmt_num(fmt['margin_kanan_cm'])} cm; {fmt['font']} "
+        f"{_fmt_num(fmt['ukuran_font'])} pt."
+    )
+    print(
+        f"  - Spasi teks {_fmt_num(fmt['spasi_teks'])}, justify, indentasi baris pertama "
+        f"{_fmt_num(fmt['indentasi_cm'])} cm; abstrak spasi {_fmt_num(fmt['spasi_abstrak'])}."
+    )
     print("  - Judul bab (Heading 1) & sub-bab bernomor (Heading 2) sesuai sistematika.")
     print("  - Nomor halaman: romawi kecil bawah tengah (bagian awal); angka Arab kanan atas")
     print("    untuk isi, kecuali halaman pertama tiap bab di bawah tengah.")
-    print("  - Sampul & halaman judul: judul 18 pt, Oleh/Nama/NIM 14 pt, blok prodi 16 pt.")
+    print(
+        f"  - Sampul & halaman judul: judul {_fmt_num(fmt['ukuran_judul'])} pt, "
+        f"Oleh/Nama/NIM {_fmt_num(fmt['ukuran_identitas'])} pt, blok institusi "
+        f"{_fmt_num(fmt['ukuran_blok_institusi'])} pt."
+    )
     print()
     print("Yang perlu Anda lakukan di Microsoft Word:")
-    print("  1. Buka file, aktifkan editing view, lalu ganti placeholder [ ... ] dengan isi naskah.")
-    print("  2. Sisipkan logo PNB 4 x 4 cm (hitam putih di sampul, berwarna di halaman judul)")
-    print("     menggantikan teks placeholder logo.")
-    print("  3. Klik kanan Daftar Isi -> Update Field (F9) untuk memperbarui daftar isi.")
-    print("  4. Ganti halaman Persetujuan & Pengesahan dengan Form 4 unduhan SINTARA; Form 5")
-    print("     diunduh setelah ujian; tempel materai Rp10.000 pada Form 3.")
-    print("  5. Lengkapi Daftar Tabel/Gambar/Lampiran, Daftar Pustaka, dan periksa tata letak.")
+    langkah = PROFIL.get("langkah_manual") or DEFAULT_PROFILE["langkah_manual"]
+    for i, item in enumerate(langkah, 1):
+        print(f"  {i}. {item}")
     return 0
 
 

@@ -1,0 +1,60 @@
+{
+  "id": "pnb-administrasi-bisnis-2026",
+  "label": "Politeknik Negeri Bali — D3 Administrasi Bisnis (Pedoman TA 2026)",
+  "alias": ["pnb", "pnb-2026", "pedoman-ta-2026", "pnb-d3-administrasi-bisnis"],
+  "institusi": "Politeknik Negeri Bali",
+  "prodi": "Administrasi Bisnis",
+  "jurusan": "Administrasi Bisnis",
+  "kota": "Badung",
+  "gelar": "DIII (Diploma Tiga)",
+  "istilah_karya": "Tugas Akhir",
+  "materai": "Rp10.000",
+  "salam_pembuka_prakata": "Om Swastyastu,",
+  "salam_penutup_prakata": "Om Santih Santih Santih Om.",
+  "catatan_halaman_pengesahan": "[Halaman ini menggunakan Form 4 - Lembar Persetujuan dan Pengesahan yang digenerate secara otomatis oleh sistem SINTARA setelah naskah Tugas Akhir disetujui oleh dosen pembimbing. Unduh form tersebut di akun SINTARA (https://sintara.pnb.ac.id), lalu sisipkan menggantikan halaman ini.]",
+  "logo_placeholder_sampul": "[Sisipkan Logo PNB di sini - diameter 4 x 4 cm, hitam putih]",
+  "logo_placeholder_judul": "[Sisipkan Logo PNB di sini - diameter 4 x 4 cm, berwarna]",
+  "kalimat_pengajuan": [
+    "Untuk Memenuhi Persyaratan Dalam Memperoleh",
+    "Gelar DIII (Diploma Tiga) Program Studi Administrasi Bisnis"
+  ],
+  "baris_blok": [
+    "PROGRAM STUDI ADMINISTRASI BISNIS",
+    "JURUSAN ADMINISTRASI BISNIS",
+    "POLITEKNIK NEGERI BALI",
+    "BADUNG",
+    "{tahun}"
+  ],
+  "abstrak_maks_kata": 200,
+  "kata_kunci_maks": 5,
+  "catatan_sumber_teori": "Gunakan buku terbitan 5 tahun terakhir (atau 10 tahun jika tidak ada edisi revisi) dan jurnal ilmiah.",
+  "catatan_penelitian_terdahulu": {
+    "kuantitatif": "Sertakan minimal 3 penelitian terdahulu dari jurnal bereputasi dalam 5 tahun terakhir; sajikan sistematis dan bandingkan dengan penelitian ini dalam bentuk tabel mapping.",
+    "kualitatif": "Sertakan minimal 5 penelitian terdahulu dari jurnal bereputasi dalam 5 tahun terakhir; sajikan secara naratif dan sistematis untuk memperkuat teori.",
+    "produk": "Sertakan minimal 5 penelitian terdahulu dari jurnal bereputasi dalam 5 tahun terakhir; sajikan secara naratif dan sistematis untuk memperkuat teori."
+  },
+  "catatan_hipotesis": "Tulis hipotesis penelitian sebagai jawaban sementara yang disimpulkan dari tinjauan pustaka dan tujuan penelitian. Satu hipotesis minimal didukung 3 penelitian terdahulu dengan hasil yang mendukung hipotesis tersebut.",
+  "format": {
+    "font": "Arial",
+    "ukuran_font": 12,
+    "ukuran_judul": 18,
+    "ukuran_identitas": 14,
+    "ukuran_blok_institusi": 16,
+    "margin_atas_cm": 4,
+    "margin_kiri_cm": 4,
+    "margin_bawah_cm": 3,
+    "margin_kanan_cm": 3,
+    "spasi_teks": 2.0,
+    "spasi_awal": 1.15,
+    "spasi_abstrak": 1.0,
+    "indentasi_cm": 1.27,
+    "tab_subbab_cm": 1.27
+  },
+  "langkah_manual": [
+    "Buka file, aktifkan editing view, lalu ganti placeholder [ ... ] dengan isi naskah.",
+    "Sisipkan logo PNB 4 x 4 cm (hitam putih di sampul, berwarna di halaman judul) menggantikan teks placeholder logo.",
+    "Klik kanan Daftar Isi -> Update Field (F9) untuk memperbarui daftar isi.",
+    "Ganti halaman Persetujuan & Pengesahan dengan Form 4 unduhan SINTARA; Form 5 diunduh setelah ujian; tempel materai Rp10.000 pada Form 3.",
+    "Lengkapi Daftar Tabel/Gambar/Lampiran, Daftar Pustaka, dan periksa tata letak."
+  ]
+}

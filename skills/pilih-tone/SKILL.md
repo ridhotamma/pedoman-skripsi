@@ -12,7 +12,7 @@ Skill ini mengatur dua hal:
 1. **Memilih tone/gaya bahasa** sebelum tugas dimulai — **selalu tanya pengguna dulu**, jangan menebak.
 2. **Memparafrase ulang hasil teks** agar terdengar sangat manusiawi, bukan seperti keluaran AI/template.
 
-Skill ini dipakai bersama skill lain (mis. `pedoman-ta-pnb` untuk Tugas Akhir/skripsi) atau berdiri sendiri untuk tugas menulis apa pun.
+Skill ini dipakai bersama skill lain (mis. `pedoman-skripsi` untuk skripsi/Tugas Akhir) atau berdiri sendiri untuk tugas menulis apa pun.
 
 ---
 
